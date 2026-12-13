@@ -294,7 +294,22 @@ func scanChars(data []byte) (stats map[rune]*charStat, crlf *charStat, invalid m
 // LF. A lone \r is removed, except in a file without any \n: there \r is
 // the line ending (old Mac), and removing it would join every line into one,
 // so it becomes \n. Tabs and NBSP survive. Idempotent.
+//
+// In a file that is not valid UTF-8, a removable rune can stand between the
+// bytes of a broken sequence. Without it they join into a new rune, which may
+// be removable itself, so the pass repeats until nothing changes. Every pass
+// that changes something makes the file shorter or leaves no \r in it.
 func fixChars(data []byte) []byte {
+	for {
+		out := fixCharsOnce(data)
+		if bytes.Equal(out, data) {
+			return out
+		}
+		data = out
+	}
+}
+
+func fixCharsOnce(data []byte) []byte {
 	crOnly := bytes.IndexByte(data, '\n') < 0
 	out := make([]byte, 0, len(data))
 	for i := 0; i < len(data); {
