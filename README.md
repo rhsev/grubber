@@ -1,6 +1,7 @@
 # grubber
 
 [![CI](https://github.com/rhsev/grubber/actions/workflows/ci.yml/badge.svg)](https://github.com/rhsev/grubber/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/rhsev/grubber/entry.svg)](https://pkg.go.dev/github.com/rhsev/grubber/entry)
 
 A data retrieval tool for Markdown and other text files with metadata. It just grubs fast through a big data field.
 
