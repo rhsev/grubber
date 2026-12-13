@@ -65,7 +65,15 @@ Frontmatter and YAML block are merged into one flat record, and grubber adds the
 
 ## Installation
 
-Download a pre-built binary for macOS (Apple Silicon or Intel) or Linux (x86-64 or arm64) from [Releases](https://github.com/rhsev/grubber/releases), or install with Go:
+With [Homebrew](https://brew.sh) on macOS:
+
+```sh
+brew install rhsev/tap/grubber
+```
+
+Or download a pre-built binary for macOS (Apple Silicon or Intel) or Linux (x86-64 or arm64) from [Releases](https://github.com/rhsev/grubber/releases). After download, `chmod +x` the file and put it on `PATH` as `grubber`. macOS quarantines browser downloads, which `xattr -d com.apple.quarantine grubber-*` lifts.
+
+Or install with Go:
 
 ```sh
 go install github.com/rhsev/grubber@latest
