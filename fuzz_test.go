@@ -71,7 +71,6 @@ func checkJSON(t *testing.T, frontmatter Record, blocks []Record) {
 	for _, r := range records {
 		var buf bytes.Buffer
 		if err := newRecordEncoder(&buf).Encode(r); err != nil {
-			skipInvalidKeys(t, r, err)
 			t.Fatalf("record does not encode: %v\n%#v", err, r)
 		}
 		line := buf.Bytes()
@@ -84,35 +83,10 @@ func checkJSON(t *testing.T, frontmatter Record, blocks []Record) {
 	}
 	all, err := jsonv2.Marshal(records, marshalIndentOptions)
 	if err != nil {
-		for _, r := range records {
-			skipInvalidKeys(t, r, err)
-		}
 		t.Fatalf("records do not encode: %v", err)
 	}
 	if !utf8.Valid(all) || !jsontext.Value(all).IsValid() {
 		t.Fatalf("not valid JSON: %q", all)
-	}
-}
-
-// skipInvalidKeys skips a record that does not encode because two of its
-// keys hold bytes that are not valid UTF-8. Known finding, not fixed yet:
-// both keys go out as U+FFFD, the encoder refuses the name it has already
-// written, and extract stops with an error instead of writing the record.
-// The files in testdata/fuzz/FuzzExtractMarkdown and FuzzExtractTypst are
-// such notes.
-func skipInvalidKeys(t *testing.T, r Record, err error) {
-	t.Helper()
-	if !strings.Contains(err.Error(), "duplicate object member name") {
-		return
-	}
-	invalid := 0
-	for k := range r {
-		if !utf8.ValidString(k) {
-			invalid++
-		}
-	}
-	if invalid > 1 {
-		t.Skip("known finding: two keys with invalid UTF-8 do not encode, see skipInvalidKeys")
 	}
 }
 
@@ -283,25 +257,11 @@ func checkFix(t *testing.T, data, fixed []byte) {
 	}
 }
 
-// skipSplitSequence skips the check that a second --fix changes nothing for
-// a file that is not valid UTF-8. Known finding, not fixed yet: a removable
-// character between the bytes of a broken sequence is taken out, the bytes
-// around it join into a new character, and if that one is removable too, only
-// the next run takes it out. testdata/fuzz/FuzzFixChars/7c450b81776fea8e is
-// such a file: EF, U+200B, BB BF becomes U+FEFF.
-func skipSplitSequence(t *testing.T, data []byte) {
-	t.Helper()
-	if !utf8.Valid(data) {
-		t.Skip("known finding: --fix is not idempotent on invalid UTF-8, see skipSplitSequence")
-	}
-}
-
 func FuzzFixChars(f *testing.F) {
 	addCharSeeds(f)
 	f.Fuzz(func(t *testing.T, data []byte) {
 		fixed := fixChars(data)
 		checkFix(t, data, fixed)
-		skipSplitSequence(t, data)
 		if again := fixChars(fixed); !bytes.Equal(again, fixed) {
 			t.Fatalf("not idempotent:\n%q\n%q\n%q", data, fixed, again)
 		}
@@ -333,7 +293,6 @@ func FuzzDoctorFix(f *testing.F) {
 			t.Fatalf("file changed without a fix: %q -> %q", data, fixed)
 		}
 		checkFix(t, data, fixed)
-		skipSplitSequence(t, data)
 
 		// A second run finds nothing left to fix and leaves the file alone.
 		second := doctorScan([]string{path}, true)
