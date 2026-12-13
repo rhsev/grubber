@@ -43,7 +43,7 @@ func readJSONLSource(srcPath string) ([]Record, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // opened for reading only
 
 	info, err := os.Stat(srcPath)
 	if err != nil {

@@ -51,7 +51,7 @@ func readGolden(t *testing.T, path string) []golden {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	var out []golden
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {

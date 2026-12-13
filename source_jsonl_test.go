@@ -143,11 +143,12 @@ func TestJSONLRoundTrip(t *testing.T) {
 	enc := json.NewEncoder(f)
 	for _, r := range original {
 		if err := enc.Encode(r); err != nil {
-			f.Close()
 			t.Fatal(err)
 		}
 	}
-	f.Close()
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
 
 	g2, err := NewGrubber("", false, false, false, true, nil, 0, nil, nil, nil, []string{jsonlPath}, nil)
 	if err != nil {
