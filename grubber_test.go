@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -119,6 +120,29 @@ func TestOutputTSV(t *testing.T) {
 	if lines[1] != "alice\t10" {
 		t.Errorf("row 1: got %q", lines[1])
 	}
+}
+
+// A write that fails is an error, as it is for JSON: an -o file on a full
+// disk must not pass for a finished extract.
+func TestOutputTSVReportsWriteError(t *testing.T) {
+	g := &Grubber{}
+	records := []Record{{"a": "1"}, {"a": "2"}}
+	for _, failAt := range []int{1, 2} {
+		w := &failingWriter{failAt: failAt}
+		if err := g.OutputTSV(records, []string{"a"}, w); err == nil {
+			t.Errorf("write %d fails, OutputTSV returns no error", failAt)
+		}
+	}
+}
+
+type failingWriter struct{ failAt, n int }
+
+func (w *failingWriter) Write(p []byte) (int, error) {
+	w.n++
+	if w.n >= w.failAt {
+		return 0, errors.New("disk full")
+	}
+	return len(p), nil
 }
 
 func TestOutputTSVEmpty(t *testing.T) {

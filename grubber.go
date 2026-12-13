@@ -600,7 +600,9 @@ func (g *Grubber) OutputTSV(records []Record, keys []string, w io.Writer) error 
 		// key list; the columns are needed here all the same.
 		keys = recordKeys(records)
 	}
-	fmt.Fprintln(w, strings.Join(keys, "\t"))
+	if _, err := fmt.Fprintln(w, strings.Join(keys, "\t")); err != nil {
+		return err
+	}
 	replacer := strings.NewReplacer("\t", " ", "\n", " ", "\r", " ")
 	for _, r := range records {
 		row := make([]string, len(keys))
@@ -618,7 +620,9 @@ func (g *Grubber) OutputTSV(records []Record, keys []string, w io.Writer) error 
 				row[i] = replacer.Replace(valueString(val))
 			}
 		}
-		fmt.Fprintln(w, strings.Join(row, "\t"))
+		if _, err := fmt.Fprintln(w, strings.Join(row, "\t")); err != nil {
+			return err
+		}
 	}
 	return nil
 }
