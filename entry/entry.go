@@ -137,7 +137,7 @@ func Fields(body []byte) (fields map[string]any, lenient bool) {
 // value is the rest of the line as text. A value in quotes that close on the
 // line is read without them, as YAML would read it, so that id: '42' is the
 // id 42 here too. Lists, nested keys and values over several lines are not
-// understood. nil when no line is a field.
+// understood. A key twice, the last one wins. nil when no line is a field.
 func LenientFields(body []byte) map[string]any {
 	result := make(map[string]any)
 	for _, raw := range strings.Split(string(body), "\n") {
@@ -154,6 +154,10 @@ func LenientFields(body []byte) map[string]any {
 		if key == "" {
 			continue
 		}
+		// A byte that is not valid UTF-8 is written as U+FFFD. Two keys
+		// that differ in such a byte only would be written as the same
+		// name, so they are one key here already and the last one wins.
+		key = string([]rune(key))
 		if val == "" {
 			result[key] = nil
 		} else {

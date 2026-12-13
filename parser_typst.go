@@ -89,7 +89,9 @@ func parseTypstFields(content []byte) Record {
 		if key == "" || val == "" {
 			continue
 		}
-		result[key] = parseTypstValue(val)
+		// As in entry.LenientFields: keys that differ only in bytes that
+		// are not valid UTF-8 are one key, and the last one wins.
+		result[string([]rune(key))] = parseTypstValue(val)
 	}
 	if len(result) == 0 {
 		return nil
