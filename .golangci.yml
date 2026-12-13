@@ -1,0 +1,23 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+  settings:
+    staticcheck:
+      # Correctness and simplification checks. The style (ST) and quick-fix
+      # (QF) groups are left out.
+      checks: ["all", "-ST*", "-QF*"]
+  exclusions:
+    rules:
+      # OutputTSV does not report a failed write, unlike OutputJSON.
+      # Returning the error would change the exit code of a run whose
+      # reader went away, so it is left as it is until that is decided.
+      - path: ^grubber\.go$
+        linters: [errcheck]
+        text: fmt\.Fprintln
