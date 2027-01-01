@@ -8,7 +8,7 @@ PREFIX ?= /usr/local
 VERSION := $(shell git describe --tags --dirty --always 2>/dev/null | sed 's/^v//')
 LDFLAGS := -X main.version=$(VERSION)
 
-.PHONY: build install uninstall test link unlink release clean benchmark
+.PHONY: build install uninstall test link unlink release notarize clean benchmark
 
 # Two commands: grubber (reads the blocks) and commenter (reads and replaces
 # an entry's prose, package entry). Only grubber ships as a release binary:
@@ -22,6 +22,30 @@ release:
 	GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w $(LDFLAGS)" -o grubber-macos-amd64 .
 	GOOS=linux GOARCH=amd64 go build -ldflags="-s -w $(LDFLAGS)" -o grubber-linux-amd64 .
 	GOOS=linux GOARCH=arm64 go build -ldflags="-s -w $(LDFLAGS)" -o grubber-linux-arm64 .
+
+# Developer ID signature and notarization for the two macOS binaries. Builds
+# the release first, so the files always match the tag. The identity and the
+# notarytool keychain profile belong to whoever publishes:
+#   make notarize IDENTITY="Developer ID Application: ..." NOTARY_PROFILE=name
+# A bare binary cannot carry a stapled ticket; macOS looks it up online.
+IDENTITY       ?=
+NOTARY_PROFILE ?=
+SIGN_ID        := com.rhsev.grubber
+MACOS_BINS     := $(BIN)-macos-arm64 $(BIN)-macos-amd64
+
+notarize: release
+	@test -n "$(IDENTITY)" && test -n "$(NOTARY_PROFILE)" || \
+		{ echo "set IDENTITY and NOTARY_PROFILE"; exit 1; }
+	codesign --force --options runtime --timestamp \
+		--identifier $(SIGN_ID) --sign "$(IDENTITY)" $(MACOS_BINS)
+	codesign --verify --strict $(MACOS_BINS)
+	@rm -f $(BIN)-notarize.zip
+	@zip -qj $(BIN)-notarize.zip $(MACOS_BINS)
+	@xcrun notarytool submit $(BIN)-notarize.zip \
+		--keychain-profile "$(NOTARY_PROFILE)" --wait > $(BIN)-notarize.log 2>&1; \
+		cat $(BIN)-notarize.log; rm -f $(BIN)-notarize.zip; \
+		grep -q "status: Accepted" $(BIN)-notarize.log
+	@rm -f $(BIN)-notarize.log
 
 # Link once, then never again: rebuilding is deploying. A stale copy fails silently,
 # a dangling link fails at the next call. Convention: ../BUILD.md.
