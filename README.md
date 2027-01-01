@@ -7,6 +7,8 @@ A data retrieval tool for Markdown and other text files with metadata. It just g
 
 YAML code blocks in Markdown are usually used as code examples. grubber treats them as structured data records that live next to their context, across an entire directory of files.
 
+The article [Notes as a database](https://rhsev.com/notes-as-a-database/) shows grubber together with [matterbase](https://github.com/rhsev/matterbase).
+
 ## Quick example
 
 Input (`examples/project-alpha.md`):
